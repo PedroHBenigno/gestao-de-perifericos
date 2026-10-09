@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="pt-br">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+        <title>Pesquisa de Cargos | TechCorp</title>
+        <link rel="stylesheet" href="css/base.css" />
+        <link rel="stylesheet" href="css/cargos.css" />
+    </head>
+
+    <body>
+        <nav class="top-navbar">
+            <div class="nav-brand">TechCorp</div>
+            <ul class="nav-links">
+                <li><a href="index.html">Admissões</a></li>
+                <li><a href="gestao-assinatura.html">Assinaturas</a></li>
+                <li><a href="cargos.html">Cargos/Kits</a></li>
+                <li><a href="Tela-Pesquisa.html" class="active">Pesquisa</a></li>
+            </ul>
+        </nav>
+
+        <main class="container cargos-container pesquisa-container">
+            <header class="cargos-hero pesquisa-hero">
+                <div>
+                    <span class="eyebrow">Consulta rápida</span>
+                    <h1>Pesquisar cargo, kit ou equipamento</h1>
+                    <p>Use esta tela para encontrar rapidamente o padrão de periféricos sem entrar na manutenção do cadastro.</p>
+                </div>
+                <div class="hero-actions">
+                    <a class="btn-link" href="cargo-form.html">Novo cargo</a>
+                    <a class="btn-link" href="kits.html">Gerenciar kits</a>
+                </div>
+            </header>
+
+            <section class="search-panel">
+                <label for="busca-pesquisa">Termo de busca</label>
+                <div class="search-line">
+                    <input type="text" id="busca-pesquisa" placeholder="Ex: analista, monitor, performance, Dell..." autocomplete="off" />
+                    <button type="button" id="btn-limpar-pesquisa" class="btn-sm btn-secondary">Limpar</button>
+                </div>
+                <div class="filter-chips" aria-label="Filtros">
+                    <button type="button" class="chip active" data-filtro="todos">Tudo</button>
+                    <button type="button" class="chip" data-filtro="cargo">Cargo</button>
+                    <button type="button" class="chip" data-filtro="kit">Kit</button>
+                    <button type="button" class="chip" data-filtro="perfil">Perfil</button>
+                </div>
+            </section>
+
+            <section class="results-header">
+                <div>
+                    <span class="eyebrow">Resultados</span>
+                    <h2><span id="total-resultados">0</span> registro(s) encontrado(s)</h2>
+                </div>
+                <a class="btn-link" href="cargos.html">Painel de manutenção</a>
+            </section>
+
+            <section id="cards-resultados" class="result-grid">
+                <article class="state-card">Carregando catálogo...</article>
+            </section>
+        </main>
+
+        <script src="auth.js"></script>
+        <script>
+            let todosCargos = [];
+            let filtroAtual = "todos";
+
+            function escapeHtml(valor) {
+                return String(valor ?? "")
+                    .replaceAll("&", "&amp;")
+                    .replaceAll("<", "&lt;")
+                    .replaceAll(">", "&gt;")
+                    .replaceAll('"', "&quot;")
+                    .replaceAll("'", "&#039;");
+            }
+
+            function normalizar(valor) {
+                return String(valor ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+            }
+
+            async function carregarCargos() {
+                try {
+                    const response = await authFetch(`${API_BASE}/cargos`);
+                    if (!response.ok) throw new Error(`Erro HTTP ${response.status}`);
+
+                    const data = await response.json();
+                    todosCargos = Object.entries(data).map(([nome, info]) => ({
+                        id: info.id,
+                        nome,
+                        kit: info.kit,
+                        itens: info.itens,
+                        perfil_notebook: info.perfil_notebook,
+                        modelos_sugeridos: info.modelos_sugeridos || [],
+                    }));
+                    aplicarBusca();
+                } catch (err) {
+                    document.getElementById("cards-resultados").innerHTML = `<article class="state-card error">Erro ao carregar catálogo: ${escapeHtml(err.message)}</article>`;
+                }
+            }
+
+            function textoPorFiltro(cargo) {
+                if (filtroAtual === "cargo") return cargo.nome;
+                if (filtroAtual === "kit") return `${cargo.kit} ${cargo.itens}`;
+                if (filtroAtual === "perfil") return `${cargo.perfil_notebook} ${(cargo.modelos_sugeridos || []).join(" ")}`;
+                return `${cargo.nome} ${cargo.kit} ${cargo.itens} ${cargo.perfil_notebook} ${(cargo.modelos_sugeridos || []).join(" ")}`;
+            }
+
+            function aplicarBusca() {
+                const termo = normalizar(document.getElementById("busca-pesquisa").value);
+                const resultados = todosCargos.filter(cargo => normalizar(textoPorFiltro(cargo)).includes(termo));
+                renderizarResultados(resultados);
+            }
+
+            function renderizarResultados(cargos) {
+                const container = document.getElementById("cards-resultados");
+                document.getElementById("total-resultados").textContent = cargos.length;
+
+                if (cargos.length === 0) {
+                    container.innerHTML = `<article class="state-card">Nenhum registro encontrado para a busca atual.</article>`;
+                    return;
+                }
+
+                container.innerHTML = cargos.map(cargo => {
+                    const modelos = cargo.modelos_sugeridos.length
+                        ? cargo.modelos_sugeridos.map(modelo => `<span>${escapeHtml(modelo)}</span>`).join("")
+                        : `<span>Sem modelo sugerido</span>`;
+
+                    return `
+                        <article class="result-card">
+                            <div class="result-card-top">
+                                <span class="badge-kit">${escapeHtml(cargo.kit)}</span>
+                                <div class="result-actions">
+                                    <a href="cargo-form.html?id=${encodeURIComponent(cargo.id)}">Editar cargo</a>
+                                    <a href="kits.html">Kits</a>
+                                </div>
+                            </div>
+                            <h3>${escapeHtml(cargo.nome)}</h3>
+                            <dl>
+                                <dt>Perfil</dt>
+                                <dd>${escapeHtml(cargo.perfil_notebook || "Não informado")}</dd>
+                                <dt>Periféricos</dt>
+                                <dd>${escapeHtml(cargo.itens || "Não informado")}</dd>
+                            </dl>
+                            <div class="model-tags">${modelos}</div>
+                        </article>
+                    `;
+                }).join("");
+            }
+
+            document.addEventListener("DOMContentLoaded", () => {
+                carregarCargos();
+                document.getElementById("busca-pesquisa").addEventListener("input", aplicarBusca);
+                document.getElementById("btn-limpar-pesquisa").addEventListener("click", () => {
+                    document.getElementById("busca-pesquisa").value = "";
+                    aplicarBusca();
+                });
+
+                document.querySelectorAll(".chip").forEach(chip => {
+                    chip.addEventListener("click", () => {
+                        document.querySelectorAll(".chip").forEach(item => item.classList.remove("active"));
+                        chip.classList.add("active");
+                        filtroAtual = chip.dataset.filtro;
+                        aplicarBusca();
+                    });
+                });
+            });
+        </script>
+    </body>
+</html>
+

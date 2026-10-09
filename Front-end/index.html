@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="pt-br">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Gestão Interna | TechCorp</title>
+        <link rel="stylesheet" href="css/base.css" />
+    </head>
+    <body>
+        <nav class="top-navbar">
+            <div class="nav-brand">TechCorp</div>
+            <ul class="nav-links">
+                <li><a href="index.html" class="active">Admissões</a></li>
+                <li><a href="gestao-assinatura.html">Assinaturas</a></li>
+                <li><a href="cargos.html">Cargos/Kits</a></li>
+                <li><a href="Tela-Pesquisa.html">Pesquisa</a></li>
+            </ul>
+        </nav>
+
+        <main class="container">
+            <header>
+                <h1>Gestão de Periféricos</h1>
+                <p>Onboarding e Controle de Ativos</p>
+            </header>
+
+            <section class="insercao-box">
+                <h3 class="section-title">📥 Importar Dados de Admissão</h3>
+                <p>Clique para ler o último e-mail de admissão recebido.</p>
+                <button type="button" id="btn-buscar-admissao" class="btn-primary">
+                    📧 Puxar do E-mail
+                </button>
+            </section>
+
+            <section class="lista-box">
+                <h3 class="section-title">📋 Solicitação Pendente</h3>
+                <div class="table-responsive">
+                    <table class="tabela-form" id="tabela-colaboradores">
+                        <thead>
+                            <tr>
+                                <th>Nome</th>
+                                <th>Matrícula</th>
+                                <th>Cargo</th>
+                                <th>C.Custo</th>
+                                <th>Projeto</th>
+                                <th>Perfil Notebook</th>
+                                <th>Modelos Sugeridos</th>
+                                <th>Kit de Periféricos</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-admissao">
+                            <tr id="linha-vazia" class="empty-row">
+                                <td colspan="8">
+                                    <span class="empty-icon">📭</span>
+                                    Nenhum e-mail puxado ainda.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="action-group">
+                    <button type="button" id="btnEnviarTudo" class="btn-success" disabled>
+                        ✅ Confirmar e Enviar Solicitação
+                    </button>
+                    <button type="button" id="btnCriarCards" class="btn-primary">
+                        📋 Criar Cards
+                    </button>
+                </div>
+            </section>
+
+            <div id="status-msg"></div>
+        </main>
+        <script src="auth.js"></script>
+        <script src="script.js"></script>
+    </body>
+</html>
+

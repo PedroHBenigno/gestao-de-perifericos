@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="pt-br">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+        <title>Cadastro de Cargo | TechCorp</title>
+        <link rel="stylesheet" href="css/base.css" />
+        <link rel="stylesheet" href="css/cargos.css" />
+    </head>
+
+    <body>
+        <nav class="top-navbar">
+            <div class="nav-brand">TechCorp</div>
+            <ul class="nav-links">
+                <li><a href="index.html">Admissões</a></li>
+                <li><a href="gestao-assinatura.html">Assinaturas</a></li>
+                <li><a href="cargos.html" class="active">Cargos/Kits</a></li>
+                <li><a href="Tela-Pesquisa.html">Pesquisa</a></li>
+            </ul>
+        </nav>
+
+        <main class="container cargos-container form-page-container">
+            <header class="cargos-hero form-hero">
+                <div>
+                    <span class="eyebrow">Manutenção de cadastro</span>
+                    <h1 id="page-title">Novo cargo</h1>
+                    <p>Informe o cargo, vincule o kit padrão e registre o perfil de máquina esperado para facilitar o onboarding.</p>
+                </div>
+                <div class="hero-actions">
+                    <a class="btn-link" href="cargos.html">Voltar ao painel</a>
+                    <a class="btn-link" href="kits.html">Gerenciar kits</a>
+                </div>
+            </header>
+
+            <section class="form-layout">
+                <article class="crud-panel form-card-main">
+                    <div class="panel-heading">
+                        <div>
+                            <span class="eyebrow">Dados principais</span>
+                            <h2 id="form-titulo">Cadastrar cargo</h2>
+                        </div>
+                        <span class="required-note">Obrigatório: cargo e kit</span>
+                    </div>
+
+                    <form id="form-cargo" class="cargo-form stacked-form">
+                        <input type="hidden" id="cargo-id" />
+                        <label>
+                            Nome do cargo
+                            <input type="text" id="cargo-nome" required autocomplete="off" placeholder="Ex: ANALISTA DE TI PLENO" />
+                        </label>
+                        <label>
+                            Kit padrão
+                            <select id="cargo-kit" required>
+                                <option value="">Carregando kits...</option>
+                            </select>
+                        </label>
+                        <label>
+                            Perfil Notebook
+                            <input type="text" id="cargo-perfil" autocomplete="off" placeholder="Ex: Administrativo, Performance, Desenvolvimento" />
+                        </label>
+                        <label>
+                            Modelos sugeridos
+                            <textarea id="cargo-modelos" rows="4" placeholder="Ex: Lenovo V14, Dell Vostro 3480"></textarea>
+                        </label>
+                        <div class="form-actions form-actions-right">
+                            <button type="button" class="btn-sm btn-secondary" id="btn-limpar-form">Limpar</button>
+                            <button type="submit" class="btn-sm btn-primary" id="btn-salvar-cargo">Salvar cargo</button>
+                        </div>
+                    </form>
+                    <div id="crud-status" class="crud-status"></div>
+                </article>
+
+                <aside class="side-panel helper-panel">
+                    <span class="eyebrow">Resumo do kit</span>
+                    <h2>Periféricos vinculados</h2>
+                    <p>Selecione um kit para conferir os itens antes de salvar o cargo.</p>
+                    <div id="kit-preview" class="kit-preview-box">Aguardando seleção do kit.</div>
+                </aside>
+            </section>
+        </main>
+
+        <script src="auth.js"></script>
+        <script>
+            let todosCargos = [];
+            let todosKits = [];
+            const params = new URLSearchParams(window.location.search);
+            const cargoIdEdicao = params.get("id");
+
+            function escapeHtml(valor) {
+                return String(valor ?? "")
+                    .replaceAll("&", "&amp;")
+                    .replaceAll("<", "&lt;")
+                    .replaceAll(">", "&gt;")
+                    .replaceAll('"', "&quot;")
+                    .replaceAll("'", "&#039;");
+            }
+
+            function mostrarStatus(texto, tipo = "info") {
+                const status = document.getElementById("crud-status");
+                status.textContent = texto;
+                status.className = `crud-status ${tipo}`;
+            }
+
+            function atualizarPreviewKit() {
+                const kitId = document.getElementById("cargo-kit").value;
+                const kit = todosKits.find(item => String(item.id) === String(kitId));
+                const preview = document.getElementById("kit-preview");
+
+                if (!kit) {
+                    preview.textContent = "Aguardando seleção do kit.";
+                    return;
+                }
+
+                preview.innerHTML = `
+                    <strong>${escapeHtml(kit.nome)}</strong>
+                    <p>${escapeHtml(kit.itens || "Sem itens informados.")}</p>
+                `;
+            }
+
+            function preencherKits() {
+                const select = document.getElementById("cargo-kit");
+                select.innerHTML = todosKits.map(kit => `
+                    <option value="${escapeHtml(kit.id)}">${escapeHtml(kit.nome)} - ${escapeHtml(kit.itens)}</option>
+                `).join("");
+                atualizarPreviewKit();
+            }
+
+            function preencherEdicao() {
+                if (!cargoIdEdicao) return;
+
+                const cargo = todosCargos.find(c => String(c.id) === String(cargoIdEdicao));
+                if (!cargo) {
+                    mostrarStatus("Cargo não encontrado para edição.", "erro");
+                    return;
+                }
+
+                document.getElementById("page-title").textContent = "Editar cargo";
+                document.getElementById("form-titulo").textContent = "Editar cargo";
+                document.getElementById("cargo-id").value = cargo.id;
+                document.getElementById("cargo-nome").value = cargo.nome;
+                document.getElementById("cargo-kit").value = cargo.kit_id;
+                document.getElementById("cargo-perfil").value = cargo.perfil_notebook || "";
+                document.getElementById("cargo-modelos").value = (cargo.modelos_sugeridos || []).join(", ");
+                atualizarPreviewKit();
+            }
+
+            function limparFormulario() {
+                document.getElementById("cargo-nome").value = "";
+                document.getElementById("cargo-perfil").value = "";
+                document.getElementById("cargo-modelos").value = "";
+                if (todosKits.length) document.getElementById("cargo-kit").value = todosKits[0].id;
+                atualizarPreviewKit();
+                document.getElementById("cargo-nome").focus();
+            }
+
+            async function carregarDados() {
+                try {
+                    const [resCargos, resKits] = await Promise.all([
+                        authFetch(`${API_BASE}/cargos`),
+                        authFetch(`${API_BASE}/kits`),
+                    ]);
+                    if (!resCargos.ok) throw new Error(`Erro HTTP ${resCargos.status}`);
+                    if (!resKits.ok) throw new Error(`Erro HTTP ${resKits.status}`);
+
+                    const data = await resCargos.json();
+                    todosKits = await resKits.json();
+                    todosCargos = Object.entries(data).map(([nome, info]) => ({
+                        id: info.id,
+                        nome,
+                        kit_id: info.kit_id,
+                        kit: info.kit,
+                        itens: info.itens,
+                        perfil_notebook: info.perfil_notebook,
+                        modelos_sugeridos: info.modelos_sugeridos || [],
+                    }));
+
+                    preencherKits();
+                    preencherEdicao();
+                } catch (err) {
+                    mostrarStatus(`Erro ao carregar dados: ${err.message}`, "erro");
+                }
+            }
+
+            function confirmarAcao(mensagem) {
+                return new Promise(resolve => {
+                    const overlay = document.createElement("div");
+                    overlay.style.cssText = "position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:20px;";
+                    const box = document.createElement("div");
+                    box.style.cssText = "width:100%;max-width:380px;background:#111827;color:#f9fafb;border:1px solid #374151;border-radius:12px;padding:24px;font-family:Arial,sans-serif;box-shadow:0 20px 45px rgba(0,0,0,.35);";
+                    box.innerHTML = `
+                        <h2 style="margin:0 0 8px;font-size:18px;">Confirmar ação</h2>
+                        <p style="margin:0 0 20px;color:#9ca3af;font-size:14px;">${mensagem}</p>
+                        <div style="display:flex;gap:10px;justify-content:flex-end;">
+                            <button type="button" data-cancelar style="padding:10px 14px;border-radius:8px;border:1px solid #4b5563;background:transparent;color:#f9fafb;cursor:pointer;">Cancelar</button>
+                            <button type="button" data-confirmar style="padding:10px 14px;border-radius:8px;border:0;background:#2563eb;color:white;cursor:pointer;">Confirmar</button>
+                        </div>`;
+                    overlay.appendChild(box);
+                    document.body.appendChild(overlay);
+                    function fechar(valor) { overlay.remove(); resolve(valor); }
+                    box.querySelector("[data-confirmar]").addEventListener("click", () => fechar(true));
+                    box.querySelector("[data-cancelar]").addEventListener("click", () => fechar(false));
+                });
+            }
+
+            async function salvarCargo(event) {
+                event.preventDefault();
+
+                const id = document.getElementById("cargo-id").value;
+                const acao = id ? "atualizar" : "criar";
+                const confirmado = await confirmarAcao(`Deseja ${acao} este cargo?`);
+                if (!confirmado) return;
+
+                const payload = {
+                    nome: document.getElementById("cargo-nome").value,
+                    kit_id: Number(document.getElementById("cargo-kit").value),
+                    perfil_notebook: document.getElementById("cargo-perfil").value,
+                    modelos_sugeridos: document.getElementById("cargo-modelos").value,
+                };
+
+                const botao = document.getElementById("btn-salvar-cargo");
+                botao.disabled = true;
+                botao.classList.add("btn-loading");
+                mostrarStatus("Salvando cargo...", "info");
+
+                try {
+                    const url = id ? `${API_BASE}/cargos/${id}` : `${API_BASE}/cargos`;
+                    const method = id ? "PUT" : "POST";
+                    const res = await authFetch(url, {
+                        method,
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(payload),
+                    });
+
+                    if (!res.ok) {
+                        const erro = await res.json().catch(() => ({}));
+                        throw new Error(erro.detail || `Erro HTTP ${res.status}`);
+                    }
+
+                    mostrarStatus(id ? "Cargo atualizado com sucesso." : "Cargo criado com sucesso.", "sucesso");
+                    setTimeout(() => window.location.href = "Tela-Pesquisa.html", 800);
+                } catch (err) {
+                    mostrarStatus(err.message, "erro");
+                } finally {
+                    botao.disabled = false;
+                    botao.classList.remove("btn-loading");
+                }
+            }
+
+            document.addEventListener("DOMContentLoaded", () => {
+                carregarDados();
+                document.getElementById("form-cargo").addEventListener("submit", salvarCargo);
+                document.getElementById("btn-limpar-form").addEventListener("click", limparFormulario);
+                document.getElementById("cargo-kit").addEventListener("change", atualizarPreviewKit);
+            });
+        </script>
+    </body>
+</html>
+

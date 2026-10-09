@@ -1,0 +1,29 @@
+
+#CONFIGURAÇÕES SUGERIDAS PELO CHATGPT:
+
+# (curl -L -s https://www.toptal.com/developers/gitignore/api/python,visualstudiocode > .gitignore) <--- GERA O .gitignore automaticamente.
+
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+venv/
+.env
+
+# VSCode
+.vscode/
+
+# Sistema
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Node (caso use no futuro)
+node_modules/
+
+gestao_perifericos.session.sql
+Documentos do Projeto/

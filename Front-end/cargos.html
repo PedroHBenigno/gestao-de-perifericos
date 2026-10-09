@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="pt-br">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+        <title>Cargos e Kits | TechCorp</title>
+        <link rel="stylesheet" href="css/base.css" />
+        <link rel="stylesheet" href="css/cargos.css" />
+    </head>
+
+    <body>
+        <nav class="top-navbar">
+            <div class="nav-brand">TechCorp</div>
+            <ul class="nav-links">
+                <li><a href="index.html">Admissões</a></li>
+                <li><a href="gestao-assinatura.html">Assinaturas</a></li>
+                <li><a href="cargos.html" class="active">Cargos/Kits</a></li>
+                <li><a href="Tela-Pesquisa.html">Pesquisa</a></li>
+            </ul>
+        </nav>
+
+        <main class="container cargos-container catalog-page">
+            <header class="cargos-hero">
+                <div>
+                    <span class="eyebrow">Painel de manutenção</span>
+                    <h1>Cargos e Kits</h1>
+                    <p>Use esta área para cadastrar e corrigir dados. Para consulta do catálogo, a tela de pesquisa fica mais limpa e direta.</p>
+                </div>
+                <div class="hero-actions">
+                    <a class="btn-link btn-link-primary" href="Tela-Pesquisa.html">Abrir pesquisa</a>
+                </div>
+            </header>
+
+            <section class="maintenance-grid">
+                <article class="maintenance-card featured-card">
+                    <span class="eyebrow">Cargos</span>
+                    <h2>Manter cargos</h2>
+                    <p>Crie cargos, altere o kit vinculado, perfil de notebook e modelos sugeridos.</p>
+                    <div class="maintenance-actions">
+                        <a class="btn-link btn-link-primary" href="cargo-form.html">Novo cargo</a>
+                        <a class="btn-link" href="Tela-Pesquisa.html">Pesquisar cargos</a>
+                    </div>
+                </article>
+
+                <article class="maintenance-card featured-card">
+                    <span class="eyebrow">Kits</span>
+                    <h2>Manter kits</h2>
+                    <p>Crie, edite e exclua kits de periféricos usados pelos cargos.</p>
+                    <div class="maintenance-actions">
+                        <a class="btn-link btn-link-primary" href="kits.html">Gerenciar kits</a>
+                        <a class="btn-link" href="Tela-Pesquisa.html">Ver uso na pesquisa</a>
+                    </div>
+                </article>
+            </section>
+
+            <section class="quick-overview">
+                <article class="stat-card">
+                    <span class="stat-kicker">Cargos</span>
+                    <div class="stat-value" id="total-cargos">-</div>
+                    <div class="stat-label">Cadastrados</div>
+                </article>
+                <article class="stat-card">
+                    <span class="stat-kicker">Kits</span>
+                    <div class="stat-value" id="total-kits">-</div>
+                    <div class="stat-label">Disponíveis</div>
+                </article>
+                <article class="stat-card">
+                    <span class="stat-kicker">Atalho</span>
+                    <div class="stat-value small-value">Busca</div>
+                    <div class="stat-label">Use a pesquisa para consultar</div>
+                </article>
+            </section>
+        </main>
+
+        <script src="auth.js"></script>
+        <script>
+            async function carregarResumo() {
+                try {
+                    const [resCargos, resKits] = await Promise.all([
+                        authFetch(`${API_BASE}/cargos`),
+                        authFetch(`${API_BASE}/kits`),
+                    ]);
+                    if (!resCargos.ok) throw new Error(`Erro HTTP ${resCargos.status}`);
+                    if (!resKits.ok) throw new Error(`Erro HTTP ${resKits.status}`);
+
+                    const cargos = await resCargos.json();
+                    const kits = await resKits.json();
+                    document.getElementById("total-cargos").textContent = Object.keys(cargos).length;
+                    document.getElementById("total-kits").textContent = kits.length;
+                } catch (err) {
+                    document.getElementById("total-cargos").textContent = "Erro";
+                    document.getElementById("total-kits").textContent = "Erro";
+                }
+            }
+
+            document.addEventListener("DOMContentLoaded", carregarResumo);
+        </script>
+    </body>
+</html>
+

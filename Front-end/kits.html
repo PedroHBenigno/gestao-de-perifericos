@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="pt-br">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+        <title>Kits | TechCorp</title>
+        <link rel="stylesheet" href="css/base.css" />
+        <link rel="stylesheet" href="css/cargos.css" />
+    </head>
+
+    <body>
+        <nav class="top-navbar">
+            <div class="nav-brand">TechCorp</div>
+            <ul class="nav-links">
+                <li><a href="index.html">Admissões</a></li>
+                <li><a href="gestao-assinatura.html">Assinaturas</a></li>
+                <li><a href="cargos.html" class="active">Cargos/Kits</a></li>
+                <li><a href="Tela-Pesquisa.html">Pesquisa</a></li>
+            </ul>
+        </nav>
+
+        <main class="container cargos-container form-page-container">
+            <header class="cargos-hero form-hero">
+                <div>
+                    <span class="eyebrow">Manutenção de kits</span>
+                    <h1>Kits de Periféricos</h1>
+                    <p>Cadastre e atualize os conjuntos de equipamentos usados pelos cargos. Kits em uso não podem ser excluídos.</p>
+                </div>
+                <div class="hero-actions">
+                    <a class="btn-link" href="cargos.html">Voltar ao painel</a>
+                    <a class="btn-link" href="Tela-Pesquisa.html">Consultar catálogo</a>
+                </div>
+            </header>
+
+            <section class="form-layout">
+                <article class="crud-panel form-card-main">
+                    <div class="panel-heading">
+                        <div>
+                            <span class="eyebrow">Cadastro</span>
+                            <h2 id="form-titulo">Novo kit</h2>
+                        </div>
+                        <span class="required-note">Nome e itens obrigatórios</span>
+                    </div>
+
+                    <form id="form-kit" class="cargo-form stacked-form">
+                        <input type="hidden" id="kit-id" />
+                        <label>
+                            Nome do kit
+                            <input type="text" id="kit-nome" required autocomplete="off" placeholder="Ex: KIT ADMINISTRATIVO" />
+                        </label>
+                        <label>
+                            Itens do kit
+                            <textarea id="kit-itens" rows="5" required placeholder="Ex: Mouse sem fio, Teclado, Headset, Monitor"></textarea>
+                        </label>
+                        <label>
+                            Valor total (R$)
+                            <input type="number" id="kit-valor" step="0.01" min="0" required placeholder="Ex: 391.71" />
+                        </label>
+                        <div class="form-actions form-actions-right">
+                            <button type="button" class="btn-sm btn-secondary" id="btn-limpar-kit">Limpar</button>
+                            <button type="submit" class="btn-sm btn-primary" id="btn-salvar-kit">Salvar kit</button>
+                        </div>
+                    </form>
+                    <div id="kit-status" class="crud-status"></div>
+                </article>
+
+                <aside class="side-panel helper-panel">
+                    <span class="eyebrow">Resumo</span>
+                    <h2>Como organizar</h2>
+                    <p>Separe os itens por vírgula para a pesquisa e as telas exibirem cada equipamento como uma tag.</p>
+                    <div class="kit-preview-box">
+                        <strong>Exemplo</strong>
+                        <p>Mouse, Teclado, Headset, Monitor 24", Suporte notebook</p>
+                    </div>
+                </aside>
+            </section>
+
+            <section class="table-card kits-list-card">
+                <div class="table-card-header catalog-heading">
+                    <div>
+                        <span class="eyebrow">Registros</span>
+                        <h2>Kits cadastrados</h2>
+                        <p>Edite o kit pelo botão da linha. Para excluir, ele não pode estar vinculado a nenhum cargo.</p>
+                    </div>
+                </div>
+                <div class="catalog-controls">
+                    <div class="search-container compact-search">
+                        <label for="pesquisa-kits">Buscar kit</label>
+                        <input type="text" id="pesquisa-kits" placeholder="Nome ou item do kit..." autocomplete="off" />
+                    </div>
+                    <div class="toolbar-actions">
+                        <button type="button" id="btn-recarregar-kits" class="btn-sm btn-secondary">Recarregar</button>
+                    </div>
+                </div>
+                <div id="kits-grid" class="kit-grid">
+                    <article class="state-card">Carregando kits...</article>
+                </div>
+            </section>
+        </main>
+
+        <script src="auth.js"></script>
+        <script>
+            let todosKits = [];
+
+            function escapeHtml(valor) {
+                return String(valor ?? "")
+                    .replaceAll("&", "&amp;")
+                    .replaceAll("<", "&lt;")
+                    .replaceAll(">", "&gt;")
+                    .replaceAll('"', "&quot;")
+                    .replaceAll("'", "&#039;");
+            }
+
+            function normalizar(valor) {
+                return String(valor ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+            }
+
+            function mostrarStatus(texto, tipo = "info") {
+                const status = document.getElementById("kit-status");
+                status.textContent = texto;
+                status.className = `crud-status ${tipo}`;
+                if (texto) setTimeout(() => status.textContent = "", 5000);
+            }
+
+            function limparFormulario() {
+                document.getElementById("form-titulo").textContent = "Novo kit";
+                document.getElementById("kit-id").value = "";
+                document.getElementById("kit-nome").value = "";
+                document.getElementById("kit-itens").value = "";
+                document.getElementById("kit-valor").value = "";
+                document.getElementById("kit-nome").focus();
+            }
+
+            async function carregarKits() {
+                const grid = document.getElementById("kits-grid");
+                grid.innerHTML = `<article class="state-card">Carregando kits...</article>`;
+
+                try {
+                    const response = await authFetch(`${API_BASE}/kits`);
+                    if (!response.ok) throw new Error(`Erro HTTP ${response.status}`);
+                    todosKits = await response.json();
+                    filtrarKits();
+                } catch (err) {
+                    grid.innerHTML = `<article class="state-card error">Erro ao carregar kits: ${escapeHtml(err.message)}</article>`;
+                }
+            }
+
+            function filtrarKits() {
+                const termo = normalizar(document.getElementById("pesquisa-kits").value);
+                const kits = todosKits.filter(kit => normalizar(`${kit.nome} ${kit.itens}`).includes(termo));
+                renderizarKits(kits);
+            }
+
+            function renderizarKits(kits) {
+                const grid = document.getElementById("kits-grid");
+                if (kits.length === 0) {
+                    grid.innerHTML = `<article class="state-card">Nenhum kit encontrado.</article>`;
+                    return;
+                }
+
+                grid.innerHTML = kits.map(kit => {
+                    const itens = String(kit.itens || "").split(",").map(item => item.trim()).filter(Boolean);
+                    const itensHtml = itens.length
+                        ? itens.map(item => `<span>${escapeHtml(item)}</span>`).join("")
+                        : `<span>Sem itens</span>`;
+
+                    return `
+                        <article class="kit-card">
+                            <div class="kit-card-top">
+                                <div>
+                                    <span class="eyebrow">Kit #${escapeHtml(kit.id)}</span>
+                                    <h3>${escapeHtml(kit.nome)}</h3>
+                                </div>
+                                <div class="kit-card-actions">
+                                    <button type="button" class="btn-table" data-editar="${escapeHtml(kit.id)}">Editar</button>
+                                    <button type="button" class="btn-table danger" data-excluir="${escapeHtml(kit.id)}">Excluir</button>
+                                </div>
+                            </div>
+                            <div class="items-list">${itensHtml}</div>
+                            <div class="kit-valor">Valor: R$ ${Number(kit.valor || 0).toFixed(2)}</div>
+                        </article>
+                    `;
+                }).join("");
+            }
+
+            function editarKit(id) {
+                const kit = todosKits.find(item => String(item.id) === String(id));
+                if (!kit) return;
+
+                document.getElementById("form-titulo").textContent = "Editar kit";
+                document.getElementById("kit-id").value = kit.id;
+                document.getElementById("kit-nome").value = kit.nome;
+                document.getElementById("kit-itens").value = kit.itens || "";
+                document.getElementById("kit-valor").value = kit.valor || "";
+                document.getElementById("kit-nome").focus();
+                window.scrollTo({ top: 0, behavior: "smooth" });
+            }
+
+            async function excluirKit(id) {
+                const kit = todosKits.find(item => String(item.id) === String(id));
+                if (!kit) return;
+
+                const confirmado = await confirmarAcao(`Deseja excluir o kit "${kit.nome}"? Esta ação pode ser desfeita pelo banco de dados.`);
+                if (!confirmado) return;
+
+                const response = await authFetch(`${API_BASE}/kits/${id}`, { method: "DELETE" });
+                if (!response.ok) {
+                    const erro = await response.json().catch(() => ({}));
+                    throw new Error(erro.detail || `Erro HTTP ${response.status}`);
+                }
+
+                mostrarStatus("Kit excluído com sucesso.", "sucesso");
+                await carregarKits();
+                limparFormulario();
+            }
+
+            function confirmarAcao(mensagem) {
+                return new Promise(resolve => {
+                    const overlay = document.createElement("div");
+                    overlay.style.cssText = "position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:20px;";
+                    const box = document.createElement("div");
+                    box.style.cssText = "width:100%;max-width:380px;background:#111827;color:#f9fafb;border:1px solid #374151;border-radius:12px;padding:24px;font-family:Arial,sans-serif;box-shadow:0 20px 45px rgba(0,0,0,.35);";
+                    box.innerHTML = `
+                        <h2 style="margin:0 0 8px;font-size:18px;">Confirmar ação</h2>
+                        <p style="margin:0 0 20px;color:#9ca3af;font-size:14px;">${mensagem}</p>
+                        <div style="display:flex;gap:10px;justify-content:flex-end;">
+                            <button type="button" data-cancelar style="padding:10px 14px;border-radius:8px;border:1px solid #4b5563;background:transparent;color:#f9fafb;cursor:pointer;">Cancelar</button>
+                            <button type="button" data-confirmar style="padding:10px 14px;border-radius:8px;border:0;background:#2563eb;color:white;cursor:pointer;">Confirmar</button>
+                        </div>`;
+                    overlay.appendChild(box);
+                    document.body.appendChild(overlay);
+                    function fechar(valor) { overlay.remove(); resolve(valor); }
+                    box.querySelector("[data-confirmar]").addEventListener("click", () => fechar(true));
+                    box.querySelector("[data-cancelar]").addEventListener("click", () => fechar(false));
+                });
+            }
+
+            async function salvarKit(event) {
+                event.preventDefault();
+
+                const id = document.getElementById("kit-id").value;
+                const acao = id ? "atualizar" : "criar";
+                const confirmado = await confirmarAcao(`Deseja ${acao} este kit?`);
+                if (!confirmado) return;
+
+                const payload = {
+                    nome: document.getElementById("kit-nome").value,
+                    itens: document.getElementById("kit-itens").value,
+                    valor: parseFloat(document.getElementById("kit-valor").value) || 0,
+                };
+                const botao = document.getElementById("btn-salvar-kit");
+                botao.disabled = true;
+                botao.classList.add("btn-loading");
+
+                try {
+                    const response = await authFetch(id ? `${API_BASE}/kits/${id}` : `${API_BASE}/kits`, {
+                        method: id ? "PUT" : "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(payload),
+                    });
+                    if (!response.ok) {
+                        const erro = await response.json().catch(() => ({}));
+                        throw new Error(erro.detail || `Erro HTTP ${response.status}`);
+                    }
+
+                    mostrarStatus(id ? "Kit atualizado com sucesso." : "Kit criado com sucesso.", "sucesso");
+                    limparFormulario();
+                    await carregarKits();
+                } catch (err) {
+                    mostrarStatus(err.message, "erro");
+                } finally {
+                    botao.disabled = false;
+                    botao.classList.remove("btn-loading");
+                }
+            }
+
+            document.addEventListener("DOMContentLoaded", () => {
+                carregarKits();
+                document.getElementById("form-kit").addEventListener("submit", salvarKit);
+                document.getElementById("btn-limpar-kit").addEventListener("click", limparFormulario);
+                document.getElementById("btn-recarregar-kits").addEventListener("click", carregarKits);
+                document.getElementById("pesquisa-kits").addEventListener("input", filtrarKits);
+                document.getElementById("kits-grid").addEventListener("click", async event => {
+                    const editarId = event.target.dataset.editar;
+                    const excluirId = event.target.dataset.excluir;
+
+                    if (editarId) editarKit(editarId);
+                    if (excluirId) {
+                        try {
+                            await excluirKit(excluirId);
+                        } catch (err) {
+                            mostrarStatus(err.message, "erro");
+                        }
+                    }
+                });
+            });
+        </script>
+    </body>
+</html>
+

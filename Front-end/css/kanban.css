@@ -1,0 +1,380 @@
+/* ======================================================= */
+/* KANBAN BOARD                                            */
+/* ======================================================= */
+.kanban-board {
+    display: flex;
+    gap: 24px;
+    padding: 24px;
+    align-items: flex-start;
+    overflow-x: auto;
+}
+
+.kanban-coluna {
+    background: #25262b;
+    width: 320px;
+    min-width: 320px;
+    border-radius: 12px;
+    padding: 16px 12px;
+    min-height: 400px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+}
+
+.coluna-titulo {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: #d97706;
+    margin-bottom: 16px;
+    padding: 0 8px 12px 8px;
+    border-bottom: 1px solid #32343a;
+}
+
+.coluna-titulo .count-badge {
+    background: #32343a;
+    color: #9ca3af;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 1px 8px;
+    border-radius: 10px;
+    margin-left: auto;
+}
+
+.cards-container {
+    min-height: 100px;
+    padding: 2px;
+}
+
+/* ======================================================= */
+/* CARDS                                                    */
+/* ======================================================= */
+.pipefy-card {
+    position: relative;
+    background: #2c2d32;
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 12px;
+    border: 1px solid #3a3b42;
+    border-left: 4px solid #d97706;
+    cursor: grab;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.pipefy-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(0,0,0,0.35);
+    border-color: #4a4b52;
+}
+
+.pipefy-card:active {
+    cursor: grabbing;
+}
+
+.pipefy-card.dragging {
+    opacity: 0.5;
+    transform: rotate(3deg);
+}
+
+.card-topo {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    padding-right: 24px;
+}
+
+.card-topo strong {
+    font-size: 14px;
+    font-weight: 600;
+    color: #f3f4f6;
+}
+
+.card-id {
+    color: #6b7280;
+    font-size: 11px;
+    font-weight: 500;
+    background: #383940;
+    padding: 2px 8px;
+    border-radius: 6px;
+}
+
+.card-corpo {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 12px;
+    color: #d1d5db;
+}
+
+.card-corpo .info-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.card-corpo .info-label {
+    color: #6b7280;
+    font-weight: 500;
+    min-width: 42px;
+    font-size: 11px;
+}
+
+.card-corpo .info-value {
+    color: #e5e7eb;
+}
+
+.tag-projeto {
+    display: inline-block;
+    background: #1e3a2e;
+    color: #4ade80;
+    padding: 3px 10px;
+    border-radius: 4px;
+    margin-top: 8px;
+    font-size: 11px;
+    font-weight: 600;
+    align-self: flex-start;
+    letter-spacing: 0.3px;
+}
+
+.btn-excluir-card {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 24px;
+    height: 24px;
+    margin: 0;
+    padding: 0;
+    background: none;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    color: #6b7280;
+    font-size: 14px;
+    line-height: 1;
+    font-weight: normal;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.15s ease, color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.pipefy-card:hover .btn-excluir-card {
+    opacity: 1;
+}
+
+.btn-excluir-card:hover {
+    color: #ef4444;
+    background: rgba(239, 68, 68, 0.12);
+    border-color: rgba(239, 68, 68, 0.25);
+}
+
+/* ======================================================= */
+/* MODAL                                                    */
+/* ======================================================= */
+.modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.7);
+    backdrop-filter: blur(4px);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+    animation: modal-fade-in 0.15s ease;
+}
+
+@keyframes modal-fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.modal-content {
+    background: #2c2d32;
+    border: 1px solid #3a3b42;
+    border-radius: 16px;
+    padding: 32px;
+    width: 520px;
+    max-width: 94vw;
+    max-height: 90vh;
+    overflow-y: auto;
+    position: relative;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+    animation: modal-slide-in 0.2s ease;
+}
+
+@keyframes modal-slide-in {
+    from { transform: translateY(20px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+}
+
+.modal-close {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    width: 32px;
+    height: 32px;
+    margin: 0;
+    padding: 0;
+    background: #383940;
+    border: none;
+    border-radius: 8px;
+    color: #9ca3af;
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.modal-close:hover {
+    background: #ef444422;
+    color: #ef4444;
+}
+
+.modal-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.modal-status-badge {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.modal-card-id {
+    color: #6b7280;
+    font-size: 12px;
+    font-weight: 500;
+    background: #383940;
+    padding: 3px 10px;
+    border-radius: 6px;
+}
+
+.modal-nome {
+    font-size: 22px;
+    font-weight: 700;
+    color: #f3f4f6;
+    margin: 0 0 24px 0;
+}
+
+.modal-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 16px;
+}
+
+.modal-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.modal-field-full {
+    grid-column: 1 / -1;
+    margin-bottom: 20px;
+}
+
+.modal-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: #9ca3af;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.modal-value {
+    font-size: 15px;
+    color: #e5e7eb;
+    padding: 8px 12px;
+    background: #25262b;
+    border-radius: 6px;
+    border: 1px solid #32343a;
+}
+
+.modal-status-select {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-top: 20px;
+    border-top: 1px solid #32343a;
+    margin-top: 8px;
+}
+
+.modal-status-select .modal-label {
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.modal-select {
+    flex: 1;
+    background: #25262b;
+    color: #e5e7eb;
+    border: 1px solid #3a3b42;
+    border-radius: 6px;
+    padding: 10px 12px;
+    font-size: 14px;
+    cursor: pointer;
+    transition: border-color 0.15s ease;
+}
+
+.modal-select:focus {
+    outline: none;
+    border-color: #d97706;
+}
+
+.modal-btn-update {
+    width: auto;
+    margin: 0;
+    padding: 10px 20px;
+    background: #d97706;
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s ease;
+}
+
+.modal-btn-update:hover {
+    background: #b46204;
+}
+
+
+/* ======================================================= */
+/* RESPONSIVIDADE - TABELAS                                                    
+/* ======================================================= */
+
+@media (max-width: 1024px) {
+    .kanban-board {
+        flex-wrap: wrap;
+    }
+    .kanban-coluna {
+        flex: 1 1 calc(50% - 20px);
+        min-width: 280px;
+    }
+}
+
+/* ======================================================= */
+/* RESPONSIVIDADE - CELULAR                                                    
+/* ======================================================= */
+
+@media (max-width: 640px) {
+    .kanban-coluna {
+        flex: 1 1 100%;
+    }
+}
+

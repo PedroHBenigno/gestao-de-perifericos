@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <title>Gestão Assinatura | TechCorp</title>
+    <link rel="stylesheet" href="css/base.css">
+    <link rel="stylesheet" href="css/kanban.css">
+</head>
+
+<body>
+    <nav class="top-navbar">
+        <div class="nav-brand">TechCorp</div>
+        <ul class="nav-links">
+            <li><a href="index.html">Admissões</a></li>
+            <li><a href="gestao-assinatura.html" class="active">Assinaturas</a></li>
+            <li><a href="cargos.html">Cargos/Kits</a></li>
+            <li><a href="Tela-Pesquisa.html">Pesquisa</a></li>
+        </ul>
+    </nav>
+
+    <main class="container">
+        <div id="status-msg" class="status-banner" style="display:none;"></div>
+        <div class="kanban-board">
+            <div class="kanban-coluna" data-status="Triagem">
+                <h3 class="coluna-titulo">Triagem <span class="count-badge" id="count-triagem">0</span></h3>
+                <div id="coluna-triagem" class="cards-container"></div>
+            </div>
+
+            <div class="kanban-coluna" style="flex: 1; background: #1e1e1e; padding: 15px; border-radius: 8px; min-height: 500px;">
+                <h3 class="coluna-titulo" style="color: #fff; margin-bottom: 15px; border-left: 4px solid #d97706; padding-left: 10px;">Documento Criado</h3>
+                <div id="coluna-documento-criado" class="cards-container" data-status="Documento Criado" style="min-height: 450px;"></div>
+            </div>
+
+            <div class="kanban-coluna" style="flex: 1; background: #1e1e1e; padding: 15px; border-radius: 8px; min-height: 500px;">
+                <h3 class="coluna-titulo" style="color: #fff; margin-bottom: 15px; border-left: 4px solid #d97706; padding-left: 10px;">Espera</h3>
+                <div id="coluna-espera" class="cards-container" data-status="Espera" style="min-height: 450px;"></div>
+            </div>
+
+             <div class="kanban-coluna" style="flex: 1; background: #1e1e1e; padding: 15px; border-radius: 8px; min-height: 500px;">
+                <h3 class="coluna-titulo" style="color: #fff; margin-bottom: 15px; border-left: 4px solid #0ee757; padding-left: 10px;">Concluído</h3>
+                <div id="coluna-concluido" class="cards-container" data-status="Concluido" style="min-height: 450px;"></div>
+            </div>
+ 
+            <div class="kanban-coluna" style="flex: 1; background: #1e1e1e; padding: 15px; border-radius: 8px; min-height: 500px;">
+                <h3 class="coluna-titulo" style="color: #fff; margin-bottom: 15px; border-left: 4px solid #b91010; padding-left: 10px;">Arquivado</h3>
+                <div id="coluna-arquivado" class="cards-container" data-status="Arquivado" style="min-height: 450px;"></div>
+            </div> 
+        </div>
+    </main>
+
+    <!-- MODAL DE DETALHES DO CARD -->
+    <div id="card-modal" class="modal-overlay" style="display:none;">
+        <div class="modal-content">
+            <button class="modal-close" id="modal-close-btn">&times;</button>
+            <div id="modal-body"></div>
+        </div>
+    </div>
+ 
+    <script src="auth.js"></script>
+    <script>
+        const KANBAN_API = `${API_BASE}`;
+
+        function mostrarMensagem(texto, tipo) {
+            const el = document.getElementById("status-msg");
+            el.style.display = "block";
+            el.textContent = texto;
+            el.className = "status-banner";
+            const cores = {
+                sucesso: { bg: "rgba(27, 122, 61, 0.2)", color: "#5cb85c" },
+                erro: { bg: "rgba(217, 83, 79, 0.15)", color: "#d9534f" },
+                carregando: { bg: "rgba(240, 173, 78, 0.15)", color: "#f0ad4e" },
+            };
+            const c = cores[tipo] || cores.carregando;
+            el.style.background = c.bg;
+            el.style.color = c.color;
+            el.style.border = `1px solid ${c.color}33`;
+            setTimeout(() => {
+                el.style.display = "none";
+                el.textContent = "";
+            }, 6000);
+        }
+
+        async function carregarCards() {
+            try {
+                const response = await authFetch(`${KANBAN_API}/listar_solicitacoes`);
+                if (!response.ok) throw new Error("Erro ao carregar solicitações");
+                const cards = await response.json();
+                renderizarCards(cards);
+            } catch (e) {
+                mostrarMensagem("Erro ao carregar cards do servidor.", "erro");
+            }
+        }
+
+        function renderizarCards(cards) {
+            document.querySelectorAll(".cards-container").forEach(el => el.innerHTML = "");
+            document.querySelectorAll(".count-badge").forEach(el => el.textContent = "0");
+
+            const contagem = {};
+            cards.forEach(card => {
+                const colId = statusParaColuna(card.status);
+                contagem[colId] = (contagem[colId] || 0) + 1;
+            });
+            Object.entries(contagem).forEach(([colId, total]) => {
+                const badge = document.getElementById(`count-${colId.replace("coluna-", "")}`);
+                if (badge) badge.textContent = total;
+            });
+
+            cards.forEach(card => {
+                const colunaId = statusParaColuna(card.status);
+                const container = document.getElementById(colunaId);
+                if (!container) return;
+
+                const cardEl = document.createElement("div");
+                cardEl.className = "pipefy-card";
+                cardEl.draggable = true;
+                cardEl.dataset.id = card.id;
+                cardEl.dataset.status = card.status;
+
+                cardEl.innerHTML = `
+                    <div class="card-topo">
+                        <strong>${escapeHtml(card.nome)}</strong>
+                        <span class="card-id">#${card.id}</span>
+                    </div>
+                    <div class="card-corpo">
+                        <div class="info-row"><span class="info-label">Matr.</span><span class="info-value">${escapeHtml(card.matricula)}</span></div>
+                        <div class="info-row"><span class="info-label">Cargo</span><span class="info-value">${escapeHtml(card.cargo)}</span></div>
+                        <div class="info-row"><span class="info-label">CC</span><span class="info-value">${escapeHtml(card.centro_custo)}</span></div>
+                        <div class="info-row"><span class="info-label">Proj.</span><span class="info-value">${escapeHtml(card.projeto)}</span></div>
+                        <span class="tag-projeto">${escapeHtml(card.kit_perifericos)}</span>
+                    </div>
+                    <button class="btn-excluir-card" data-id="${card.id}" title="Excluir">&#10005;</button>
+                `;
+
+                cardEl.addEventListener("dragstart", handleDragStart);
+                cardEl.addEventListener("dragend", handleDragEnd);
+                cardEl.addEventListener("click", (e) => {
+                    if (e.target.closest(".btn-excluir-card")) return;
+                    abrirModal(card);
+                });
+
+                container.appendChild(cardEl);
+            });
+
+            document.querySelectorAll(".btn-excluir-card").forEach(btn => {
+                btn.addEventListener("click", async (e) => {
+                    e.stopPropagation();
+                    const id = btn.dataset.id;
+                    if (confirm("Excluir esta solicitação?")) {
+                        await excluirCard(id);
+                    }
+                });
+            });
+        }
+
+        function statusParaColuna(status) {
+            const mapa = {
+                "Triagem": "coluna-triagem",
+                "Documento Criado": "coluna-documento-criado",
+                "Espera": "coluna-espera",
+                "Concluido": "coluna-concluido",
+            };
+            return mapa[status] || "coluna-triagem";
+        }
+
+        function colunaParaStatus(colunaId) {
+            const mapa = {
+                "coluna-triagem": "Triagem",
+                "coluna-documento-criado": "Documento Criado",
+                "coluna-espera": "Espera",
+                "coluna-concluido": "Concluido",
+            };
+            return mapa[colunaId] || "Triagem";
+        }
+
+        let cardArrastado = null;
+
+        function handleDragStart(e) {
+            cardArrastado = this;
+            this.style.opacity = "0.4";
+            e.dataTransfer.effectAllowed = "move";
+        }
+
+        function handleDragEnd(e) {
+            this.style.opacity = "1";
+            cardArrastado = null;
+        }
+
+        document.querySelectorAll(".kanban-coluna").forEach(coluna => {
+            coluna.addEventListener("dragover", (e) => {
+                e.preventDefault();
+                e.dataTransfer.dropEffect = "move";
+            });
+
+            coluna.addEventListener("drop", async (e) => {
+                e.preventDefault();
+                if (!cardArrastado) return;
+
+                const container = coluna.querySelector(".cards-container");
+                const novoStatus = colunaParaStatus(container.id);
+                const cardId = cardArrastado.dataset.id;
+                const statusAntigo = cardArrastado.dataset.status;
+
+                if (novoStatus === statusAntigo) return;
+
+                container.appendChild(cardArrastado);
+                cardArrastado.dataset.status = novoStatus;
+
+                try {
+                    const response = await authFetch(`${KANBAN_API}/atualizar_status_solicitacao`, {
+                        method: "PUT",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ id: parseInt(cardId), novo_status: novoStatus }),
+                    });
+                    if (!response.ok) throw new Error();
+                    mostrarMensagem("Status atualizado!", "sucesso");
+                } catch (err) {
+                    const colunaAntiga = document.getElementById(statusParaColuna(statusAntigo));
+                    if (colunaAntiga) colunaAntiga.querySelector(".cards-container").appendChild(cardArrastado);
+                    cardArrastado.dataset.status = statusAntigo;
+                    mostrarMensagem("Erro ao atualizar status.", "erro");
+                }
+            });
+        });
+
+        async function excluirCard(id) {
+            try {
+                const response = await authFetch(`${KANBAN_API}/deletar_solicitacao/${id}`, { method: "DELETE" });
+                if (!response.ok) throw new Error();
+                const card = document.querySelector(`.pipefy-card[data-id="${id}"]`);
+                if (card) card.remove();
+                mostrarMensagem("Solicitação excluída.", "sucesso");
+            } catch (e) {
+                mostrarMensagem("Erro ao excluir solicitação.", "erro");
+            }
+        }
+
+        function escapeHtml(texto) {
+            if (!texto) return "";
+            const div = document.createElement("div");
+            div.textContent = texto;
+            return div.innerHTML;
+        }
+
+        /* ======================================================= */
+        /* MODAL DE DETALHES                                        */
+        /* ======================================================= */
+
+        const statusMap = {
+            "Triagem": { label: "Triagem", cor: "#f59e0b" },
+            "Documento Criado": { label: "Documento Criado", cor: "#3b82f6" },
+            "Espera": { label: "Espera", cor: "#8b5cf6" },
+            "Concluido": { label: "Concluído", cor: "#22c55e" },
+        };
+
+        let cardDetalhes = null;
+
+        function abrirModal(card) {
+            cardDetalhes = card;
+            const s = statusMap[card.status] || statusMap["Triagem"];
+            document.getElementById("modal-body").innerHTML = `
+                <div class="modal-header">
+                    <span class="modal-status-badge" style="background:${s.cor}22;color:${s.cor};border:1px solid ${s.cor}44;">${s.label}</span>
+                    <span class="modal-card-id">#${card.id}</span>
+                </div>
+                <h2 class="modal-nome">${escapeHtml(card.nome)}</h2>
+                <div class="modal-grid">
+                    <div class="modal-field">
+                        <span class="modal-label">Matrícula</span>
+                        <span class="modal-value">${escapeHtml(card.matricula)}</span>
+                    </div>
+                    <div class="modal-field">
+                        <span class="modal-label">Cargo</span>
+                        <span class="modal-value">${escapeHtml(card.cargo)}</span>
+                    </div>
+                    <div class="modal-field">
+                        <span class="modal-label">Centro de Custo</span>
+                        <span class="modal-value">${escapeHtml(card.centro_custo)}</span>
+                    </div>
+                    <div class="modal-field">
+                        <span class="modal-label">Projeto</span>
+                        <span class="modal-value">${escapeHtml(card.projeto)}</span>
+                    </div>
+                </div>
+                <div class="modal-field modal-field-full">
+                    <span class="modal-label">Kit de Periféricos</span>
+                    <span class="modal-value">${escapeHtml(card.kit_perifericos)}</span>
+                </div>
+                <div class="modal-status-select">
+                    <label class="modal-label" for="modal-status-select">Alterar Status</label>
+                    <select id="modal-status-select" class="modal-select">
+                        ${Object.entries(statusMap).map(([key, v]) =>
+                            `<option value="${key}" ${key === card.status ? "selected" : ""}>${v.label}</option>`
+                        ).join("")}
+                    </select>
+                    <button class="modal-btn-update" id="modal-update-status">Atualizar</button>
+                </div>
+            `;
+            document.getElementById("card-modal").style.display = "flex";
+
+            document.getElementById("modal-update-status").addEventListener("click", async () => {
+                const select = document.getElementById("modal-status-select");
+                const novoStatus = select.value;
+                if (novoStatus === cardDetalhes.status) return;
+                try {
+                    const r = await authFetch(`${KANBAN_API}/atualizar_status_solicitacao`, {
+                        method: "PUT",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ id: parseInt(cardDetalhes.id), novo_status: novoStatus }),
+                    });
+                    if (!r.ok) throw new Error();
+                    mostrarMensagem("Status atualizado!", "sucesso");
+                    cardDetalhes.status = novoStatus;
+                    fecharModal();
+                    await carregarCards();
+                } catch (e) {
+                    mostrarMensagem("Erro ao atualizar status.", "erro");
+                }
+            });
+        }
+
+        function fecharModal() {
+            document.getElementById("card-modal").style.display = "none";
+            cardDetalhes = null;
+        }
+
+        document.getElementById("modal-close-btn").addEventListener("click", fecharModal);
+        document.getElementById("card-modal").addEventListener("click", (e) => {
+            if (e.target === e.currentTarget) fecharModal();
+        });
+        document.addEventListener("keydown", (e) => {
+            if (e.key === "Escape") fecharModal();
+        });
+
+        document.addEventListener("DOMContentLoaded", () => {
+            carregarCards();
+        });
+    </script>
+</body>
+
+</html>
+
