@@ -71,13 +71,6 @@ Gmail (e-mail de admissão)
 │       ├── base.css                   # Estilos globais (navbar, botões, tabelas)
 │       ├── cargos.css                 # Estilos das páginas de cargos/kits
 │       └── kanban.css                 # Estilos do Kanban
-├── 
-│   ├── comandos.txt                   # Comandos rápidos de setup (Ubuntu)
-│   ├── Esboço Fluxo.png               # Diagrama de fluxo do processo
-│   ├── Ficha TI.docx                  # Formulário de TI
-│   ├── Itens periféricos - T.I Comparativo.xlsx
-│   ├── planilha_perifericos.xlsx
-│   └── relação cargos pessoas.xlsx
 ├── .env                               # Variáveis de ambiente (git-ignorado)
 ├── .env.example                       # Template de variáveis de ambiente
 ├── .gitignore
@@ -127,8 +120,6 @@ python3 -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt
 ```
-
-> O repositório contém planilhas em `` com dados de referência para popular as tabelas.
 
 Conecte ao PostgreSQL e execute os comandos para criar as tabelas:
 
@@ -342,10 +333,6 @@ Os seguintes endpoints **não exigem autenticação** e são usados pelo Kanban 
 │   │   ├── cargos.css              # Estilos das páginas de cargos/kits/pesquisa
 │   │   └── kanban.css              # Estilos do kanban + modal de detalhes
 │   └── ...
-├── 
-│   ├── comandos.txt                # Instruções de setup
-│   ├── Esboço Fluxo.png            # Fluxo do processo
-│   └── ...planilhas...
 ├── .env                            # Variáveis de ambiente (não versionado)
 ├── .env.example                    # Template do .env
 ├── .gitignore
@@ -355,7 +342,7 @@ Os seguintes endpoints **não exigem autenticação** e são usados pelo Kanban 
 
 ## Licença
 
-Uso interno — TechCorp.
+Este projeto está licenciado sob a licença MIT — sinta-se à vontade para usá-lo como referência.
 
 
 
