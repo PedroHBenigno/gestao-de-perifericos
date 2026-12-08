@@ -1,6 +1,7 @@
 import email
 import html
 import imaplib
+import json
 import logging
 import os
 import secrets
@@ -254,6 +255,9 @@ def obter_conexao():
 
 
 def registrar_auditoria(cursor, tabela, registro_id, acao, dados_antes=None, dados_depois=None, usuario="admin"):
+    # O PostgreSQL espera texto/JSON: serializa os dicionários (Decimal vira string)
+    dados_antes = json.dumps(dados_antes, ensure_ascii=False, default=str) if dados_antes is not None else None
+    dados_depois = json.dumps(dados_depois, ensure_ascii=False, default=str) if dados_depois is not None else None
     cursor.execute(
         """
         INSERT INTO auditoria (tabela, registro_id, acao, dados_antes, dados_depois, usuario)

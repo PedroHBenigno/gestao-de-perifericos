@@ -56,6 +56,8 @@ Gmail (e-mail de admissão)
 
 ```
 .
+├── banco/
+│   └── schema.sql                     # Criação das tabelas + dados fictícios de exemplo
 ├── Back-end/
 │   └── main.py                        # Aplicação FastAPI (toda a lógica em um arquivo)
 ├── Front-end/
@@ -87,6 +89,7 @@ Gmail (e-mail de admissão)
 | `kits` | Kits de periféricos (nome + lista de itens) |
 | `cargos` | Cargos com kit associado, perfil de notebook e modelos sugeridos |
 | `solicitacoes` | Solicitações com nome, matrícula, cargo, centro de custo, projeto, kit e status |
+| `auditoria` | Registro de criação, alteração e exclusão de kits e cargos (tabela, ação, dados antes/depois, usuário e data) |
 
 ### Estados do Kanban (`solicitacoes.status`)
 
@@ -121,34 +124,11 @@ source venv/bin/activate
 pip install -r requirements.txt
 ```
 
-Conecte ao PostgreSQL e execute os comandos para criar as tabelas:
+Execute o script `banco/schema.sql` no PostgreSQL — ele cria as tabelas `kits`, `cargos`, `solicitacoes` e `auditoria` e já inclui dados fictícios de exemplo (TechCorp) para testar.
 
-```sql
-CREATE TABLE kits (
-    id SERIAL PRIMARY KEY,
-    nome VARCHAR NOT NULL UNIQUE,
-    itens TEXT
-);
-
-CREATE TABLE cargos (
-    id SERIAL PRIMARY KEY,
-    nome VARCHAR NOT NULL UNIQUE,
-    kit_id INTEGER REFERENCES kits(id),
-    perfil_notebook VARCHAR,
-    modelos_sugeridos VARCHAR
-);
-
-CREATE TABLE solicitacoes (
-    id SERIAL PRIMARY KEY,
-    nome VARCHAR,
-    matricula VARCHAR,
-    cargo VARCHAR,
-    centro_custo VARCHAR,
-    projeto VARCHAR,
-    kit_perifericos VARCHAR,
-    status VARCHAR DEFAULT 'Triagem',
-    ativo INTEGER DEFAULT 1
-);
+```bash
+createdb gestao_perifericos
+psql -d gestao_perifericos -f banco/schema.sql
 ```
 
 Copie o template e preencha com seus dados:
