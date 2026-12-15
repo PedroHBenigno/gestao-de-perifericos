@@ -552,7 +552,7 @@ async def criar_kit(dados: KitPayload, _auth=Depends(verificar_sessao)):
                     VALUES (%s, %s, %s)
                     RETURNING id
                     """,
-                    (nome, itens),
+                    (nome, itens, dados.valor),
                 )
                 kit = cursor.fetchone()
                 registrar_auditoria(cursor, "kits", kit["id"], "CRIAR",
@@ -878,87 +878,6 @@ async def buscar_dados_admissao(_auth=Depends(verificar_sessao)):
 
 # --- NOVAS ROTAS DO FLUXO DE SOLICITAÇÃO ---
 
-
-@app.post("/criar_solicitacoes")
-async def criar_solicitacoes(dados: ListaSolicitacoes, _auth=Depends(verificar_sessao)):
-    conexao = None
-    try:
-        conexao = obter_conexao()
-        cursor = conexao.cursor()
-
-        query = """
-            INSERT INTO solicitacoes (nome, matricula, cargo, centro_custo, projeto, kit_perifericos, status, ativo)
-            VALUES (%s, %s, %s, %s, %s, %s, 'Triagem', 1)
-        """
-
-        valores = [
-            (s.nome, s.matricula, s.cargo, s.c_custo, s.projeto, s.kit_perifericos)
-            for s in dados.solicitacoes
-        ]
-
-        cursor.executemany(query, valores)
-        conexao.commit()
-        cursor.close()
-
-        return {
-            "status": "sucesso",
-            "mensagem": f"{len(valores)} solicitações enviadas para o fluxo!",
-        }
-    except Exception:
-        traceback.print_exc()
-        raise HTTPException(
-            status_code=500, detail="Erro ao salvar solicitações no banco de dados."
-        )
-    finally:
-        if conexao:
-            conexao.close()
-
-
-@app.get("/listar_solicitacoes")
-async def listar_solicitacoes(_auth=Depends(verificar_sessao)):
-    conexao = None
-    try:
-        conexao = obter_conexao()
-        cursor = conexao.cursor(cursor_factory=RealDictCursor)
-        # 🌟 Filtrado para retornar apenas registros ativos
-        cursor.execute("SELECT * FROM solicitacoes WHERE ativo = 1 ORDER BY id DESC")
-        resultados = cursor.fetchall()
-        cursor.close()
-        return resultados
-    except Exception:
-        traceback.print_exc()
-        raise HTTPException(status_code=500, detail="Erro ao buscar solicitações.")
-    finally:
-        if conexao:
-            conexao.close()
-
-
-class AtualizarStatus(BaseModel):
-    id: int
-    novo_status: str
-
-
-@app.put("/atualizar_status_solicitacao")
-async def atualizar_status_solicitacao(dados: AtualizarStatus, _auth=Depends(verificar_sessao)):
-    conexao = None
-    try:
-        conexao = obter_conexao()
-        cursor = conexao.cursor()
-
-        query = "UPDATE solicitacoes SET status = %s WHERE id = %s"
-        cursor.execute(query, (dados.novo_status, dados.id))
-        conexao.commit()
-        cursor.close()
-
-        return {"status": "sucesso", "mensagem": "Status atualizado com sucesso!"}
-    except Exception:
-        traceback.print_exc()
-        raise HTTPException(
-            status_code=500, detail="Erro ao atualizar status no banco de dados."
-        )
-    finally:
-        if conexao:
-            conexao.close()
 
 @app.post("/criar_solicitacoes")
 async def criar_solicitacoes(dados: ListaSolicitacoes, _auth=Depends(verificar_sessao)):
